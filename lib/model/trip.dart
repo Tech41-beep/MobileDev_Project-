@@ -1,3 +1,4 @@
+
 import 'currency.dart';
 import 'expense.dart';
 import 'participant.dart';
@@ -7,6 +8,7 @@ class Trip {
   final String id;
   String name;
   Currency currency;
+
   final List<Participant> participants;
   final List<Expense> expenses;
   final List<Repayment> repayments;
@@ -27,109 +29,51 @@ class Trip {
     }
   }
 
+  // Update trip name
   void updateName(String newName) {
     if (newName.trim().isEmpty) {
       throw ArgumentError('Trip name cannot be empty');
     }
-
     name = newName.trim();
   }
 
-  void addParticipant(Participant participant) {
-    if (participants.any((current) => current.id == participant.id)) {
-      throw ArgumentError('This participant is already in the trip');
+  // Add participant
+  void addParticipant(Participant person) {
+    if (participants.any((p) => p.id == person.id)) {
+      throw ArgumentError('Participant already exists');
     }
-
-    participants.add(participant);
+    participants.add(person);
   }
 
-  void removeParticipant(String participantId) {
-    final isUsedByExpense = expenses.any(
-      (expense) =>
-          expense.paidBy.id == participantId ||
-          expense.splitBetween.any((person) => person.id == participantId),
-    );
-
-    final isUsedByRepayment = repayments.any(
-      (repayment) =>
-          repayment.paidBy.id == participantId ||
-          repayment.paidTo.id == participantId,
-    );
-
-    if (isUsedByExpense || isUsedByRepayment) {
-      throw StateError(
-        'Cannot remove a participant who is used in an expense or repayment',
-      );
-    }
-
-    participants.removeWhere(
-      (participant) => participant.id == participantId,
-    );
+  // Remove participant
+  void removeParticipant(String id) {
+    participants.removeWhere((p) => p.id == id);
   }
 
+  // Add expense
   void addExpense(Expense expense) {
-    if (expenses.any((current) => current.id == expense.id)) {
-      throw ArgumentError('This expense is already in the trip');
-    }
-
-    final payerIsInTrip =
-        participants.any((person) => person.id == expense.paidBy.id);
-
-    final splitMembersAreInTrip = expense.splitBetween.every(
-      (splitMember) =>
-          participants.any((person) => person.id == splitMember.id),
-    );
-
-    if (!payerIsInTrip || !splitMembersAreInTrip) {
-      throw ArgumentError(
-        'The payer and split participants must belong to this trip',
-      );
-    }
-
     expenses.add(expense);
   }
 
-  void removeExpense(String expenseId) {
-    final exists = expenses.any((expense) => expense.id == expenseId);
-
-    if (!exists) {
-      throw ArgumentError('Expense was not found in this trip');
+  // Remove expense
+  void removeExpense(String id) {
+    if (!expenses.any((e) => e.id == id)) {
+      throw ArgumentError('Expense not found');
     }
-
-    expenses.removeWhere((expense) => expense.id == expenseId);
+    expenses.removeWhere((e) => e.id == id);
   }
 
+  // Add repayment
   void addRepayment(Repayment repayment) {
-    if (repayments.any((current) => current.id == repayment.id)) {
-      throw ArgumentError('This repayment is already in the trip');
-    }
-
-    final payerIsInTrip =
-        participants.any((person) => person.id == repayment.paidBy.id);
-
-    final receiverIsInTrip =
-        participants.any((person) => person.id == repayment.paidTo.id);
-
-    if (!payerIsInTrip || !receiverIsInTrip) {
-      throw ArgumentError(
-        'Both participants must belong to this trip',
-      );
-    }
-
+  
     repayments.add(repayment);
   }
 
-  void removeRepayment(String repaymentId) {
-    final exists = repayments.any(
-      (repayment) => repayment.id == repaymentId,
-    );
-
-    if (!exists) {
-      throw ArgumentError('Repayment was not found in this trip');
+  // Remove repayment
+  void removeRepayment(String id) {
+    if (!repayments.any((r) => r.id == id)) {
+      throw ArgumentError('Repayment not found');
     }
-
-    repayments.removeWhere(
-      (repayment) => repayment.id == repaymentId,
-    );
+    repayments.removeWhere((r) => r.id == id);
   }
 }
