@@ -1,10 +1,12 @@
+
 import '../model/expense.dart';
 import '../model/participant.dart';
 import '../model/trip.dart';
 
 class ExpenseService {
-  int _nextExpenseId = 1;
+  int nextId = 1;
 
+  // 1. Add a new expense
   Expense addExpense({
     required Trip trip,
     required String title,
@@ -14,7 +16,7 @@ class ExpenseService {
     DateTime? date,
   }) {
     final expense = Expense(
-      id: 'expense-${_nextExpenseId++}',
+      id: 'expense-${nextId++}',
       title: title,
       amount: amount,
       paidBy: paidBy,
@@ -26,10 +28,12 @@ class ExpenseService {
     return expense;
   }
 
+  // 2. Get all expenses
   List<Expense> getExpenses(Trip trip) {
-    return List<Expense>.from(trip.expenses);
+    return trip.expenses;
   }
 
+  // 3. Update an expense
   void updateExpense({
     required Trip trip,
     required String expenseId,
@@ -39,7 +43,9 @@ class ExpenseService {
     required List<Participant> splitBetween,
     required DateTime date,
   }) {
-    final expense = _findExpense(trip, expenseId);
+    final expense = trip.expenses.firstWhere(
+      (e) => e.id == expenseId,
+    );
 
     expense.update(
       title: title,
@@ -50,18 +56,10 @@ class ExpenseService {
     );
   }
 
+  // 4. Delete an expense
   void deleteExpense(Trip trip, String expenseId) {
-    final expense = _findExpense(trip, expenseId);
-    trip.expenses.remove(expense);
-  }
-
-  Expense _findExpense(Trip trip, String expenseId) {
-    for (final expense in trip.expenses) {
-      if (expense.id == expenseId) {
-        return expense;
-      }
-    }
-
-    throw ArgumentError('Expense was not found');
+    trip.expenses.removeWhere(
+      (expense) => expense.id == expenseId,
+    );
   }
 }

@@ -1,10 +1,12 @@
+
 import '../model/participant.dart';
 import '../model/repayment.dart';
 import '../model/trip.dart';
 
 class RepaymentService {
-  int _nextRepaymentId = 1;
+  int nextId = 1;
 
+  // 1. Record a repayment
   Repayment recordRepayment({
     required Trip trip,
     required String title,
@@ -14,7 +16,7 @@ class RepaymentService {
     DateTime? date,
   }) {
     final repayment = Repayment(
-      id: 'repayment-${_nextRepaymentId++}',
+      id: 'repayment-${nextId++}',
       title: title,
       amount: amount,
       paidBy: paidBy,
@@ -26,16 +28,15 @@ class RepaymentService {
     return repayment;
   }
 
+  // 2. Get all repayments
   List<Repayment> getRepayments(Trip trip) {
-    return List<Repayment>.from(trip.repayments);
+    return trip.repayments;
   }
 
+  // 3. Delete a repayment
   void deleteRepayment(Trip trip, String repaymentId) {
-    final repayment = trip.repayments.firstWhere(
-      (item) => item.id == repaymentId,
-      orElse: () => throw ArgumentError('Repayment was not found'),
+    trip.repayments.removeWhere(
+      (repayment) => repayment.id == repaymentId,
     );
-
-    trip.repayments.remove(repayment);
   }
 }

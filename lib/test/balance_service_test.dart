@@ -26,6 +26,7 @@ void main() {
       );
     });
 
+
     test('starts with zero balances when there are no expenses', () {
       final balances = balanceService.calculateBalances(trip);
 

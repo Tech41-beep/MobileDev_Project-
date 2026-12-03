@@ -7,7 +7,7 @@ class Expense {
   Participant paidBy;
   List<Participant> splitBetween;
   DateTime date;
-
+  
   Expense({
     required this.id,
     required String title,

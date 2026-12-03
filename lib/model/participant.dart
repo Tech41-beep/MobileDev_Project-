@@ -13,7 +13,7 @@ class Participant {
       throw ArgumentError('Participant name cannot be empty');
     }
   }
-
+  
   void updateName(String newName) {
     if (newName.isEmpty) {
       throw ArgumentError('Participant name cannot be empty');
