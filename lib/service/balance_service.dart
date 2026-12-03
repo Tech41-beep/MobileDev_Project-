@@ -17,20 +17,16 @@ class BalanceService {
     for (final expense in trip.expenses) {
       final share = expense.amount / expense.splitBetween.length;
 
-      // Each person in the split owes their share.
       for (final participant in expense.splitBetween) {
         balances[participant.id]!.amount -= share;
       }
 
-      // The payer gets credited for the full amount they paid.
       balances[expense.paidBy.id]!.amount += expense.amount;
     }
 
     for (final repayment in trip.repayments) {
-      // The person who paid the repayment owes less.
       balances[repayment.paidBy.id]!.amount += repayment.amount;
 
-      // The person who received the repayment should receive less.
       balances[repayment.paidTo.id]!.amount -= repayment.amount;
     }
 
