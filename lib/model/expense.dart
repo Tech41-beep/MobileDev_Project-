@@ -1,54 +1,62 @@
-import 'balance.dart';
 import 'participant.dart';
 
-// This class stores the information for one shared expense.
 class Expense {
   final String id;
   String title;
   double amount;
-  final Currency currency;
-  final Participant paidBy;
-  final List<Participant> splitBetween;
+  Participant paidBy;
+  List<Participant> splitBetween;
   DateTime date;
 
   Expense({
     required this.id,
-    required this.title,
+    required String title,
     required this.amount,
-    required this.currency,
     required this.paidBy,
-    required this.splitBetween,
-    required this.date,
-  }) {
+    required List<Participant> splitBetween,
+    DateTime? date,
+  })  : title = title.trim(),
+        splitBetween = List<Participant>.from(splitBetween),
+        date = date ?? DateTime.now() {
     if (id.trim().isEmpty) {
       throw ArgumentError('Expense ID cannot be empty');
     }
-    if (title.trim().isEmpty) {
+    if (this.title.isEmpty) {
+      throw ArgumentError('Expense title cannot be empty');
+    }
+    if (amount <= 0) {
+      throw ArgumentError('Expense amount must be greater than zero');
+    }
+    if (this.splitBetween.isEmpty) {
+      throw ArgumentError('Choose at least one participant to split with');
+    }
+  }
+
+  double get amountPerPerson => amount / splitBetween.length;
+
+  void update({
+    required String title,
+    required double amount,
+    required Participant paidBy,
+    required List<Participant> splitBetween,
+    required DateTime date,
+  }) {
+    final newTitle = title.trim();
+
+    if (newTitle.isEmpty) {
       throw ArgumentError('Expense title cannot be empty');
     }
     if (amount <= 0) {
       throw ArgumentError('Expense amount must be greater than zero');
     }
     if (splitBetween.isEmpty) {
-      throw ArgumentError('At least one participant must share the expense');
-    }
-  }
-
-  double get amountPerPerson => amount / splitBetween.length;
-
-  void updateTitle(String newTitle) {
-    if (newTitle.trim().isEmpty) {
-      throw ArgumentError('Expense title cannot be empty');
+      throw ArgumentError('Choose at least one participant to split with');
     }
 
-    title = newTitle;
-  }
-
-  void updateAmount(double newAmount) {
-    if (newAmount <= 0) {
-      throw ArgumentError('Expense amount must be greater than zero');
-    }
-
-    amount = newAmount;
+    this.title = newTitle;
+    this.amount = amount;
+    this.paidBy = paidBy;
+    this.splitBetween = List<Participant>.from(splitBetween);
+    this.date = date;
   }
 }
