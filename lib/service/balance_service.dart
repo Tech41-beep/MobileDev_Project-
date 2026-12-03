@@ -1,44 +1,48 @@
+
 import '../model/balance.dart';
-import '../model/expense.dart';
+import '../model/trip.dart';
 
-// Calculates how much each participant should receive or pay.
 class BalanceService {
-  List<Balance> calculateBalances(List<Expense> expenses) {
-    // Store one balance for each participant and currency.
-    final Map<String, Balance> balances = {};
 
-    for (final expense in expenses) {
-      final double share = expense.amount / expense.splitBetween.length;
+  List<Balance> calculateBalances(Trip trip) {
 
-      // Each person in the split owes an equal share.
-      for (final participant in expense.splitBetween) {
-        final balanceKey = '${participant.id}_${expense.currency.name}';
+    // 1. Create balance for everyone
+    final balances = <String, Balance>{};
 
-        if (!balances.containsKey(balanceKey)) {
-          balances[balanceKey] = Balance(
-            participant: participant,
-            amount: 0,
-            currency: expense.currency,
-          );
-        }
-
-        balances[balanceKey]!.amount -= share;
-      }
-
-      // The person who paid should receive the full expense amount back.
-      final payerKey = '${expense.paidBy.id}_${expense.currency.name}';
-
-      if (!balances.containsKey(payerKey)) {
-        balances[payerKey] = Balance(
-          participant: expense.paidBy,
-          amount: 0,
-          currency: expense.currency,
-        );
-      }
-
-      balances[payerKey]!.amount += expense.amount;
+    for (final person in trip.participants) {
+      balances[person.id] = Balance(
+        participant: person,
+        amount: 0,
+        currency: trip.currency,
+      );
     }
 
+    // 2. Calculate expense shares
+    for (final expense in trip.expenses) {
+
+      final share =
+          expense.amount / expense.splitBetween.length;
+
+      // Each person pays their share
+      for (final person in expense.splitBetween) {
+        balances[person.id]!.amount -= share;
+      }
+
+      // Add full expense to the person who paid
+      balances[expense.paidBy.id]!.amount += expense.amount;
+    }
+
+    // 3. Calculate repayments
+    for (final repayment in trip.repayments) {
+
+      // Person sending money
+      balances[repayment.paidBy.id]!.amount += repayment.amount;
+      
+      // Person receiving money
+      balances[repayment.paidTo.id]!.amount -= repayment.amount;
+    }
+
+    // 4. Return all balances
     return balances.values.toList();
   }
 }
