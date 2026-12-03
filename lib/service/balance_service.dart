@@ -1,42 +1,37 @@
 import '../model/balance.dart';
-import '../model/expense.dart';
+import '../model/trip.dart';
 
-// Calculates how much each participant should receive or pay.
 class BalanceService {
-  List<Balance> calculateBalances(List<Expense> expenses) {
-    // Store one balance for each participant and currency.
-    final Map<String, Balance> balances = {};
+  List<Balance> calculateBalances(Trip trip) {
+    final balances = <String, Balance>{};
 
-    for (final expense in expenses) {
-      final double share = expense.amount / expense.splitBetween.length;
+    // Start everyone at zero, including participants with no expenses.
+    for (final participant in trip.participants) {
+      balances[participant.id] = Balance(
+        participant: participant,
+        amount: 0,
+        currency: trip.currency,
+      );
+    }
 
-      // Each person in the split owes an equal share.
+    for (final expense in trip.expenses) {
+      final share = expense.amount / expense.splitBetween.length;
+
+      // Each person in the split owes their share.
       for (final participant in expense.splitBetween) {
-        final balanceKey = '${participant.id}_${expense.currency.name}';
-
-        if (!balances.containsKey(balanceKey)) {
-          balances[balanceKey] = Balance(
-            participant: participant,
-            amount: 0,
-            currency: expense.currency,
-          );
-        }
-
-        balances[balanceKey]!.amount -= share;
+        balances[participant.id]!.amount -= share;
       }
 
-      // The person who paid should receive the full expense amount back.
-      final payerKey = '${expense.paidBy.id}_${expense.currency.name}';
+      // The payer gets credited for the full amount they paid.
+      balances[expense.paidBy.id]!.amount += expense.amount;
+    }
 
-      if (!balances.containsKey(payerKey)) {
-        balances[payerKey] = Balance(
-          participant: expense.paidBy,
-          amount: 0,
-          currency: expense.currency,
-        );
-      }
+    for (final repayment in trip.repayments) {
+      // The person who paid the repayment owes less.
+      balances[repayment.paidBy.id]!.amount += repayment.amount;
 
-      balances[payerKey]!.amount += expense.amount;
+      // The person who received the repayment should receive less.
+      balances[repayment.paidTo.id]!.amount -= repayment.amount;
     }
 
     return balances.values.toList();
