@@ -1,13 +1,17 @@
 {
     "chat.disableAIFeatures": true,
+
     "github.copilot.enable": {
         "*": false,
         "plaintext": false,
         "markdown": false,
         "scminput": false
     },
-    "github.copilot.editor.enableAutoCompletions": false
+    "github.copilot.editor.enableAutoCompletions": false,
+
+    "chat.agent.enabled": false,
+    "chat.extensionTools.enabled": false,
+
+    "openai.chatgpt.enable": false,
+    "openai.codex.enable": false
 }
-
-
-

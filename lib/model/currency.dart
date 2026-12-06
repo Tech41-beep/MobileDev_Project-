@@ -1,4 +1,0 @@
-enum Currency{
-  USD,
-  KHR,
-}
