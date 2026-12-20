@@ -145,8 +145,7 @@ class ExpenseService {
     // Remove the expense.
     store.expenses.remove(expenseId);
 
-    // Remove its receipt.
-    store.receipts.remove(expenseId);
+  
   }
 
   // Build an expense with its calculated shares.

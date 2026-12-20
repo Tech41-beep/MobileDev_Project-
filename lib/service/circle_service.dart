@@ -43,11 +43,21 @@ class CircleService {
     required String ownerName,
     String description = '',
     CircleColor color = CircleColor.purple,
+    String emoji = '👥',
+    String purpose = 'Other',
+    DateTime? startDate,
+    DateTime? endDate,
+    List<String> memberNames = const [],
   }) {
 
     // Check the circle name and owner name.
     String cleanName = required(name, 'Circle name');
     String cleanOwnerName = required(ownerName, 'Your name');
+
+    // Check the dates.
+    if (startDate != null && endDate != null && endDate.isBefore(startDate)) {
+      throw const ServiceException('End date cannot be before start date');
+    }
 
     // Create the owner.
     Member owner = Member(
@@ -55,14 +65,35 @@ class CircleService {
       name: cleanOwnerName,
     );
 
+    // Create the other members, with the same rules as addMember.
+    // Everything is checked before saving, so a bad name never
+    // leaves a half-created circle behind.
+    List<Member> members = [owner];
+
+    for (var memberName in memberNames) {
+      String cleanMemberName = required(memberName, 'Member name');
+
+      for (var member in members) {
+        if (member.name.toLowerCase() == cleanMemberName.toLowerCase()) {
+          throw ServiceException('$cleanMemberName is already in this circle');
+        }
+      }
+
+      members.add(Member(id: generateId('member'), name: cleanMemberName));
+    }
+
     // Create the circle.
     Circle circle = Circle(
       id: generateId('circle'),
       name: cleanName,
       description: description.trim(),
       color: color,
+      emoji: emoji,
+      purpose: purpose,
+      startDate: startDate,
+      endDate: endDate,
       ownerId: owner.id,
-      members: [owner],
+      members: members,
       createdAt: DateTime.now(),
     );
 
@@ -195,10 +226,7 @@ class CircleService {
         .map((expense) => expense.id)
         .toSet();
 
-    // Delete related receipts.
-    store.receipts.removeWhere(
-      (id, receipt) => expenseIds.contains(id),
-    );
+ 
 
     // Delete expenses.
     store.expenses.removeWhere(
