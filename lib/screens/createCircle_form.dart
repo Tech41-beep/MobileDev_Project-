@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import '../app_scope.dart';
 import '../service/service_exception.dart';
 
@@ -38,10 +38,10 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
   ];
 
   // Theme colors
-  static const cardColor = Color(0xFF211B3A);
-  static const primary = Color(0xFF514078);
-  static const textColor = Color(0xFFF0ECFA);
-  static const hintColor = Color(0xFFBDB6D0);
+  static const cardColor = Color(0xFFE6D9FC);
+  static const primary = Color(0xFFE6D9FC);
+  static const textColor = Colors.black;
+  static const hintColor = Colors.black;
 
   @override
   void dispose() {
@@ -87,6 +87,14 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
   void createCircle() {
     if (!formKey.currentState!.validate()) return;
 
+    // The end date cannot be before the start date.
+    if (startDate != null && endDate != null && endDate!.isBefore(startDate!)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('End date must be after start date')),
+      );
+      return;
+    }
+
     try {
       final circle = AppScope.of(context).circles.create(
         name: nameController.text,
@@ -101,9 +109,8 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
 
       Navigator.pop(context, circle);
     } on ServiceException catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
@@ -142,6 +149,7 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
     List<String> items,
     Function(String) onChanged, {
     double fontSize = 14,
+    bool isEmoji = false,
   }) {
     return DropdownButtonFormField<String>(
       initialValue: value,
@@ -151,7 +159,13 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
       items: items.map((item) {
         return DropdownMenuItem(
           value: item,
-          child: Text(item),
+          child: Text(
+            item,
+            style: TextStyle(
+              fontSize: isEmoji ? 25 : fontSize,
+              color: textColor,
+            ),
+          ),
         );
       }).toList(),
       onChanged: (newValue) {
@@ -176,9 +190,11 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
           children: [
             Text(title),
             const SizedBox(height: 8),
-            Text(date == null
-                ? 'Select date'
-                : '${date.day}/${date.month}/${date.year}'),
+            Text(
+              date == null
+                  ? 'Select date'
+                  : '${date.day}/${date.month}/${date.year}',
+            ),
             const Icon(Icons.calendar_month),
           ],
         ),
@@ -220,18 +236,21 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
               controller: nameController,
               style: style,
               decoration: decoration('Enter circle name'),
-              validator: (value) =>
-                  value == null || value.trim().isEmpty
-                      ? 'Please enter a circle name'
-                      : null,
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Please enter a circle name'
+                  : null,
             ),
           ),
 
-          // Circle logo
           section(
-            'Circle logo',
-            dropdown(emoji, emojis, (value) => emoji = value,
-                fontSize: 25),
+            'Circle emoji',
+            dropdown(
+              emoji,
+              emojis,
+              (value) => emoji = value,
+              fontSize: 25,
+              isEmoji: true,
+            ),
           ),
 
           // Description
@@ -278,11 +297,7 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
                 ),
                 IconButton(
                   onPressed: addMember,
-                  icon: const Icon(
-                    Icons.add_circle,
-                    color: primary,
-                    size: 32,
-                  ),
+                  icon: const Icon(Icons.add_circle, color: primary, size: 32),
                 ),
               ],
             ),
@@ -327,9 +342,7 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
           // Cancel button
           OutlinedButton(
             onPressed: () => Navigator.pop(context),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: textColor,
-            ),
+            style: OutlinedButton.styleFrom(foregroundColor: textColor),
             child: const Text('Cancel'),
           ),
         ],
