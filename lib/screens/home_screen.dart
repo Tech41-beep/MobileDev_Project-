@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../models/circle.dart';
 import 'createCircle_screen.dart';
+import 'circle_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,29 +18,30 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _onNewCircle() async {
     final created = await Navigator.push<Circle>(
       context,
-      MaterialPageRoute(
-        builder: (context) => const CreateCircleScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const CreateCircleScreen()),
     );
 
-    if (created == null || !mounted) return;
-
-    // Refresh UI
-    setState(() {});
+    if (created != null && mounted) setState(() {});
   }
 
   // Display circle details
-  void _openCircle(Circle circle) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${circle.name} selected'),
+  // Navigate to Circle Detail Screen
+  Future<void> _openCircle(Circle circle) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CircleDetailScreen(circle: circle),
       ),
     );
+
+    if (!mounted) return;
+
+    // Refresh Home Screen after returning
+    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-
     // Get all circles
     final circles = AppScope.of(context).circles.getAll();
 
@@ -48,16 +49,8 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text(
           'SplitMate',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.person_outline),
-          ),
-        ],
       ),
 
       body: Padding(
@@ -66,42 +59,24 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             // Welcome section
             const Text(
               'Welcome back!',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
 
             Text(
               'Manage your shared expenses easily.',
-              style: TextStyle(
-                color: Theme.of(context)
-                    .colorScheme.secondary,
-              ),
+              style: TextStyle(color: Theme.of(context).colorScheme.secondary),
             ),
 
             const SizedBox(height: 28),
 
-            // Circle section header
-            Row(
-              mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'My Circles',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-              ],
+            const Text(
+              'My Circles',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 16),
@@ -141,7 +116,6 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-
           Icon(
             Icons.groups_outlined,
             size: 75,
@@ -152,10 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
           const Text(
             'No circles yet',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
 
           const SizedBox(height: 8),
@@ -165,10 +136,6 @@ class _HomeScreenState extends State<HomeScreen> {
             'sharing expenses with friends.',
             textAlign: TextAlign.center,
           ),
-
-          const SizedBox(height: 20),
-
-       
         ],
       ),
     );
@@ -182,14 +149,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
         leading: CircleAvatar(
           radius: 25,
-          child: const Icon(Icons.groups),
+          child: Text(circle.emoji, style: const TextStyle(fontSize: 24)),
         ),
 
         title: Text(
           circle.name,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
 
         subtitle: Padding(
@@ -197,15 +162,14 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(circle.description),
+              if (circle.description.isNotEmpty) Text(circle.description),
 
               const SizedBox(height: 5),
 
               Text(
                 '${circle.members.length} members',
                 style: TextStyle(
-                  color: Theme.of(context)
-                      .colorScheme.secondary,
+                  color: Theme.of(context).colorScheme.secondary,
                   fontSize: 12,
                 ),
               ),

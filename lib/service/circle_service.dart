@@ -220,14 +220,6 @@ class CircleService {
     // Check whether the circle exists.
     getById(circleId);
 
-    // Find all expense IDs belonging to this circle.
-    Set<String> expenseIds = store.expenses.values
-        .where((expense) => expense.circleId == circleId)
-        .map((expense) => expense.id)
-        .toSet();
-
- 
-
     // Delete expenses.
     store.expenses.removeWhere(
       (id, expense) => expense.circleId == circleId,

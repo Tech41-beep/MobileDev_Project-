@@ -1,0 +1,1 @@
+ /Users/mac/Documents/Mobile_Project/MobileDev_Project-/.dart_tool/flutter_build/884de85dfdba2a8360d7e5185a43f17e/native_assets.json: 
