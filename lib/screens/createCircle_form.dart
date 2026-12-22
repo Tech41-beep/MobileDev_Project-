@@ -38,10 +38,10 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
   ];
 
   // Theme colors
-  static const cardColor = Color(0xFF211B3A);
-  static const primary = Color(0xFF514078);
-  static const textColor = Color(0xFFF0ECFA);
-  static const hintColor = Color(0xFFBDB6D0);
+  static const cardColor = Color(0xFFE6D9FC);
+  static const primary = Color(0xFFE6D9FC);
+  static const textColor = Colors.black;
+  static const hintColor = Colors.black;
 
   @override
   void dispose() {

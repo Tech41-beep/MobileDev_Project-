@@ -16,11 +16,11 @@ class AddExpenseScreen extends StatefulWidget {
 
 class _AddExpenseScreenState extends State<AddExpenseScreen> {
   // Colors
-  static const backgroundColor = Color(0xFF171329);
-  static const cardColor = Color(0xFF211B3A);
-  static const primaryColor = Color(0xFF514078);
-  static const textColor = Color(0xFFF0ECFA);
-  static const hintColor = Color(0xFFBDB6D0);
+  static const backgroundColor = Color(0xFFE6D9FC);
+  static const cardColor = Color(0xFFE6D9FC);
+  static const primaryColor = Color(0xFFE6D9FC);
+  static const textColor = Colors.black;
+  static const hintColor = Colors.black;
 
   // Controllers
   final titleController = TextEditingController();
@@ -221,7 +221,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               return CheckboxListTile(
                 value: selectedMembers.contains(member.id),
                 activeColor: primaryColor,
-                checkColor: Colors.white,
+                checkColor: Colors.black,
                 controlAffinity: ListTileControlAffinity.leading,
 
                 title: Text(

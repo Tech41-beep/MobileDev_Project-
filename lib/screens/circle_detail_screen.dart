@@ -12,10 +12,10 @@ class CircleDetailScreen extends StatefulWidget {
   final Circle circle;
 
   // Theme colors
-  static const cardColor = Color(0xFF211B3A);
-  static const primary = Color(0xFF514078);
-  static const textColor = Color(0xFFF0ECFA);
-  static const hintColor = Color(0xFFBDB6D0);
+  static const cardColor = Color(0xFFE6D9FC);
+  static const primary = Color(0xFFE6D9FC);
+  static const textColor = Colors.black;
+  static const hintColor = Colors.black;
 
   @override
   State<CircleDetailScreen> createState() => _CircleDetailScreenState();
@@ -316,10 +316,10 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
         .getByCircle(widget.circle.id);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF171329),
+      backgroundColor: const Color(0xFFE6D9FC),
 
       appBar: AppBar(
-        backgroundColor: const Color(0xFF171329),
+        backgroundColor: const Color(0xFFE6D9FC),
         foregroundColor: CircleDetailScreen.textColor,
         title: Text(widget.circle.name),
       ),

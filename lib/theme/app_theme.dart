@@ -5,13 +5,13 @@ import '../models/circle.dart';
 class AppColors {
   const AppColors._();
 
-  static const background = Color(0xFF15112A);
-  static const surface = Color(0xFF221C3D);
+  static const background = Color(0xFFE6D9FC);
+  static const surface = Color(0xFFE6D9FC);
   static const border = Color(0xFF3A3160);
   static const primary = Color(0xFFB794F6);
   static const primaryDark = Color(0xFF7C4DDB);
-  static const onPrimary = Color(0xFF1B1033);
-  static const muted = Color(0xFFB3ADCB);
+  static const onPrimary = Colors.black;
+  static const muted = Colors.black;
   static const positive = Color(0xFF6EE7A0);
   static const negative = Color(0xFFFF8A8A);
 
@@ -28,11 +28,13 @@ ThemeData buildAppTheme() {
   final scheme =
       ColorScheme.fromSeed(
         seedColor: AppColors.primaryDark,
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
       ).copyWith(
         primary: AppColors.primary,
         onPrimary: AppColors.onPrimary,
         surface: AppColors.background,
+        secondary: Colors.black,
+        onSurface: Colors.black,
       );
   OutlineInputBorder border(Color color) => OutlineInputBorder(
     borderRadius: BorderRadius.circular(12),
@@ -45,7 +47,7 @@ ThemeData buildAppTheme() {
       backgroundColor: AppColors.background,
       centerTitle: true,
       titleTextStyle: TextStyle(
-        color: Colors.white,
+        color: Colors.black,
         fontSize: 18,
         fontWeight: FontWeight.w700,
       ),

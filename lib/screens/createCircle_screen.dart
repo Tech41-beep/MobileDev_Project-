@@ -8,12 +8,12 @@ class CreateCircleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF151129),
+      backgroundColor: const Color(0xFFE6D9FC),
       appBar: AppBar(
         title: const Text('Create Circle'),
         centerTitle: true,
-        backgroundColor: const Color(0xFF151129),
-        foregroundColor: const Color(0xFFF0ECFA),
+        backgroundColor: const Color(0xFFE6D9FC),
+        foregroundColor: Colors.black,
         elevation: 0,
       ),
       body: const SafeArea(child: CreateCircleForm()),
