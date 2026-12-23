@@ -6,7 +6,7 @@ import '../models/circle.dart';
 import '../models/member.dart';
 
 class CreateCircleForm extends StatefulWidget {
-  const CreateCircleForm({super.key});
+  const CreateCircleForm({super.key, this.circle});
 
   final Circle? circle;
 

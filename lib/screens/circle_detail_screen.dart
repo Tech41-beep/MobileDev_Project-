@@ -5,6 +5,9 @@ import '../models/circle.dart';
 import '../app_scope.dart';
 import 'add_expense_screen.dart';
 import '../service/service_exception.dart';
+import 'createCircle_form.dart';
+
+enum _CircleAction {edit, delete}
 
 class CircleDetailScreen extends StatefulWidget {
   const CircleDetailScreen({super.key, required this.circle});
@@ -22,8 +25,62 @@ class CircleDetailScreen extends StatefulWidget {
 }
 
 class _CircleDetailScreenState extends State<CircleDetailScreen> {
+  late Circle _circle = widget.circle;
   // Show an amount with a currency sign, e.g. 300 -> $300.
   String formatAmount(int amount) => '\$$amount';
+
+  Future<void> _editCircle() async {
+    final updated = await showDialog<Circle>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        child: SizedBox(
+          width: 520,
+          height: MediaQuery.sizeOf(dialogContext).height * 0.8,
+          child: CreateCircleForm(circle: _circle),
+        ),
+      ),
+    );
+
+    if (updated == null || !mounted) return;
+
+    setState(() => _circle = updated);
+  }
+
+  Future<void> _deleteCircle() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete circle?'),
+        content: Text(
+          'Delete "${_circle.name}" and all its expenses and settlements?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      AppScope.of(context).circles.delete(_circle.id);
+      Navigator.pop(context);
+    } on ServiceException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
+  }  
 
   Future<void> settleDebt(
     String debtorId,
@@ -322,6 +379,30 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
         backgroundColor: const Color(0xFFE6D9FC),
         foregroundColor: CircleDetailScreen.textColor,
         title: Text(widget.circle.name),
+        actions: [
+          PopupMenuButton<_CircleAction>(
+            icon: const Icon(Icons.more_vert),
+            tooltip: 'Circle options',
+            onSelected: (action) async {
+              switch (action) {
+                case _CircleAction.edit:
+                  await _editCircle();
+                case _CircleAction.delete:
+                  await _deleteCircle();
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: _CircleAction.edit,
+                child: Text('Edit'),
+              ),
+              PopupMenuItem(
+                value: _CircleAction.delete,
+                child: Text('Delete'),
+              ),
+            ],
+          ),
+        ],
       ),
 
       body: ListView(
