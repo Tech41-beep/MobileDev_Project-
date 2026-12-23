@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../service/service_exception.dart';
+import '../models/circle.dart';
+import '../models/member.dart';
 
 class CreateCircleForm extends StatefulWidget {
   const CreateCircleForm({super.key});
+
+  final Circle? circle;
 
   @override
   State<CreateCircleForm> createState() => _CreateCircleFormState();
@@ -42,6 +46,29 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
   static const primary = Color(0xFFE6D9FC);
   static const textColor = Colors.black;
   static const hintColor = Colors.black;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final circle = widget.circle;
+    if (circle == null) return;
+
+    nameController.text = circle.name;
+    descriptionController.text = circle.description;
+    emoji = circle.emoji;
+    purpose = circle.purpose;
+    startDate = circle.startDate;
+    endDate = circle.endDate;
+
+    members = [
+      for (final member in circle.members)
+        if (member.id != circle.ownerId) member.name,
+    ];
+
+    if (!emojis.contains(emoji)) emojis.add(emoji);
+    if (!purposes.contains(purpose)) purposes.add(purpose);
+  }
 
   @override
   void dispose() {
@@ -84,7 +111,7 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
   }
 
   // Create circle using CircleService
-  void createCircle() {
+  void saveCircle() {
     if (!formKey.currentState!.validate()) return;
 
     // The end date cannot be before the start date.
@@ -96,6 +123,14 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
     }
 
     try {
+      final existing = widget.circle;
+
+      if (existing != null) {
+        final updated = _saveEditedCircle(existing.id);
+        Navigator.pop(context, updated);
+        return;
+      }
+
       final circle = AppScope.of(context).circles.create(
         name: nameController.text,
         ownerName: 'You',
@@ -112,6 +147,71 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
     }
+  }
+
+  Circle _saveEditedCircle(String circleId) {
+    final services = AppScope.of(context);
+    final current = services.circles.getById(circleId);
+
+    final owner = current.members.firstWhere(
+      (member) => member.id == current.ownerId,
+    );
+
+    final existingByName = {
+      for (final member in current.members) member.name.toLowerCase(): member,
+    };
+
+    final selectedNames = {owner.name.toLowerCase()};
+    final updatedMembers = [owner];
+
+    for (final name in members) {
+      final cleanName = name.trim();
+      final key = cleanName.toLowerCase();
+
+      if (!selectedNames.add(key)) {
+        throw ServiceException('$cleanName is already in this circle');
+      }
+
+      final existing = existingByName[key];
+
+      updatedMembers.add(
+        existing?.copyWith(name: cleanName) ??
+            Member(id: services.circles.generateId('member'), name: cleanName),
+      );
+    }
+
+    final expenses = services.expenses.getByCircle(circleId);
+    final settlements = services.settlements.getByCircle(circleId);
+
+    for (final member in current.members) {
+      if (selectedNames.contains(member.name.toLowerCase())) continue;
+
+      final hasExpense = expenses.any((expense) => expense.involves(member.id));
+      final hasSettlement = settlements.any(
+        (payment) =>
+            payment.payerId == member.id || payment.receiverId == member.id,
+      );
+
+      if (hasExpense || hasSettlement) {
+        throw const ServiceException('This member has expenses or settlements');
+      }
+    }
+
+    return services.circles.save(
+      Circle(
+        id: current.id,
+        ownerId: current.ownerId,
+        createdAt: current.createdAt,
+        color: current.color,
+        name: nameController.text.trim(),
+        description: descriptionController.text.trim(),
+        emoji: emoji,
+        purpose: purpose,
+        startDate: startDate,
+        endDate: endDate,
+        members: updatedMembers,
+      ),
+    );
   }
 
   // Reusable input decoration
@@ -328,7 +428,7 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
           SizedBox(
             height: 52,
             child: ElevatedButton(
-              onPressed: createCircle,
+              onPressed: saveCircle,
               style: ElevatedButton.styleFrom(
                 backgroundColor: primary,
                 foregroundColor: textColor,
