@@ -243,8 +243,8 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
         padding: const EdgeInsets.all(20),
         children: [
 
-          const Text(
-            'Create your circle',
+          Text(
+            widget.circle == null ? 'Create your circle' : 'Edit your circle',
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
 
@@ -370,7 +370,7 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
           // Save.
           ElevatedButton(
             onPressed: saveCircle,
-            child: const Text('Save Circle'),
+            child: Text(widget.circle == null ? 'Save Circle' : 'Save Changes'),
           ),
 
           // Cancel.

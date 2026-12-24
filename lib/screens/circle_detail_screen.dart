@@ -7,7 +7,7 @@ import '../app_scope.dart';
 import '../service/service_exception.dart';
 
 import 'add_expense_screen.dart';
-import 'createCircle_add.dart';
+import 'edit_circle_screen.dart';
 import 'createCircle_remove.dart';
 
 class CircleDetailScreen extends StatefulWidget {
@@ -27,7 +27,7 @@ class _CircleDetailScreenState extends State<CircleDetailScreen> {
 
   // Edit circle.
   Future<void> editCircle() async {
-    final updated = await showEditCircleDialog(context, circle);
+    final updated = await openEditCircleDialog(context, circle);
 
     if (updated != null && mounted) {
       setState(() => circle = updated);
