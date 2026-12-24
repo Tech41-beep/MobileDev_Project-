@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
@@ -15,8 +16,6 @@ class CreateCircleForm extends StatefulWidget {
 }
 
 class _CreateCircleFormState extends State<CreateCircleForm> {
-  final formKey = GlobalKey<FormState>();
-
   final nameController = TextEditingController();
   final descriptionController = TextEditingController();
   final memberController = TextEditingController();
@@ -32,42 +31,36 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
   final emojis = ['✈️', '🍕', '🏠', '🎓', '🎮', '🛍️', '🎉', '🏕️'];
 
   final purposes = [
-    'Travel',
-    'Food & Dining',
-    'Household',
-    'Study / Project',
-    'Shopping',
-    'Entertainment',
-    'Other',
+    'Travel', 'Food & Dining', 'Household',
+    'Study / Project', 'Shopping', 'Entertainment', 'Other'
   ];
 
-  // Theme colors
-  static const cardColor = Color(0xFFE6D9FC);
-  static const primary = Color(0xFFE6D9FC);
-  static const textColor = Colors.black;
-  static const hintColor = Colors.black;
+  static const purple = Color(0xFFE6D9FC);
 
   @override
   void initState() {
     super.initState();
 
-    final circle = widget.circle;
-    if (circle == null) return;
+    // Load existing circle when editing.
+    if (widget.circle != null) {
+      final circle = widget.circle!;
 
-    nameController.text = circle.name;
-    descriptionController.text = circle.description;
-    emoji = circle.emoji;
-    purpose = circle.purpose;
-    startDate = circle.startDate;
-    endDate = circle.endDate;
+      nameController.text = circle.name;
+      descriptionController.text = circle.description;
+      emoji = circle.emoji;
+      purpose = circle.purpose;
+      startDate = circle.startDate;
+      endDate = circle.endDate;
 
-    members = [
-      for (final member in circle.members)
-        if (member.id != circle.ownerId) member.name,
-    ];
+      for (final member in circle.members) {
+        if (member.id != circle.ownerId) {
+          members.add(member.name);
+        }
+      }
 
-    if (!emojis.contains(emoji)) emojis.add(emoji);
-    if (!purposes.contains(purpose)) purposes.add(purpose);
+      if (!emojis.contains(emoji)) emojis.add(emoji);
+      if (!purposes.contains(purpose)) purposes.add(purpose);
+    }
   }
 
   @override
@@ -78,27 +71,34 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
     super.dispose();
   }
 
-  // Select start or end date
+  // Show a message.
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  // Select a date.
   Future<void> selectDate(bool isStart) async {
-    final date = await showDatePicker(
+    final result = await showDatePicker(
       context: context,
       initialDate: DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime(2035),
     );
 
-    if (date == null) return;
+    if (result == null) return;
 
     setState(() {
       if (isStart) {
-        startDate = date;
+        startDate = result;
       } else {
-        endDate = date;
+        endDate = result;
       }
     });
   }
 
-  // Add member
+  // Add a member.
   void addMember() {
     final name = memberController.text.trim();
 
@@ -110,90 +110,112 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
     });
   }
 
-  // Create circle using CircleService
+  // Create or update circle.
   void saveCircle() {
-    if (!formKey.currentState!.validate()) return;
+    final name = nameController.text.trim();
 
-    // The end date cannot be before the start date.
-    if (startDate != null && endDate != null && endDate!.isBefore(startDate!)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('End date must be after start date')),
-      );
+    if (name.isEmpty) {
+      showMessage('Please enter a circle name');
+      return;
+    }
+
+    if (startDate != null &&
+        endDate != null &&
+        endDate!.isBefore(startDate!)) {
+      showMessage('End date must be after start date');
       return;
     }
 
     try {
-      final existing = widget.circle;
-
-      if (existing != null) {
-        final updated = _saveEditedCircle(existing.id);
+      // Editing existing circle.
+      if (widget.circle != null) {
+        final updated = updateCircle(widget.circle!.id);
         Navigator.pop(context, updated);
-        return;
+      } else {
+        // Creating new circle.
+        final circle = AppScope.of(context).circles.create(
+          name: name,
+          ownerName: 'You',
+          description: descriptionController.text,
+          emoji: emoji,
+          purpose: purpose,
+          startDate: startDate,
+          endDate: endDate,
+          memberNames: members,
+        );
+
+        Navigator.pop(context, circle);
       }
-
-      final circle = AppScope.of(context).circles.create(
-        name: nameController.text,
-        ownerName: 'You',
-        description: descriptionController.text,
-        emoji: emoji,
-        purpose: purpose,
-        startDate: startDate,
-        endDate: endDate,
-        memberNames: members,
-      );
-
-      Navigator.pop(context, circle);
     } on ServiceException catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      showMessage(e.message);
     }
   }
 
-  Circle _saveEditedCircle(String circleId) {
+  // Update an existing circle.
+  Circle updateCircle(String id) {
     final services = AppScope.of(context);
-    final current = services.circles.getById(circleId);
+    final current = services.circles.getById(id);
 
     final owner = current.members.firstWhere(
       (member) => member.id == current.ownerId,
     );
 
-    final existingByName = {
-      for (final member in current.members) member.name.toLowerCase(): member,
-    };
-
-    final selectedNames = {owner.name.toLowerCase()};
-    final updatedMembers = [owner];
+    List<Member> updatedMembers = [owner];
 
     for (final name in members) {
       final cleanName = name.trim();
-      final key = cleanName.toLowerCase();
 
-      if (!selectedNames.add(key)) {
+      final exists = current.members.any(
+        (member) => member.name.toLowerCase() == cleanName.toLowerCase(),
+      );
+
+      if (updatedMembers.any(
+        (member) => member.name.toLowerCase() == cleanName.toLowerCase(),
+      )) {
         throw ServiceException('$cleanName is already in this circle');
       }
 
-      final existing = existingByName[key];
-
-      updatedMembers.add(
-        existing?.copyWith(name: cleanName) ??
-            Member(id: services.circles.generateId('member'), name: cleanName),
-      );
+      if (exists) {
+        updatedMembers.add(
+          current.members.firstWhere(
+            (member) => member.name.toLowerCase() == cleanName.toLowerCase(),
+          ),
+        );
+      } else {
+        updatedMembers.add(
+          Member(
+            id: services.circles.generateId('member'),
+            name: cleanName,
+          ),
+        );
+      }
     }
 
-    final expenses = services.expenses.getByCircle(circleId);
-    final settlements = services.settlements.getByCircle(circleId);
-
+    // Check removed members.
     for (final member in current.members) {
-      if (selectedNames.contains(member.name.toLowerCase())) continue;
-
-      final hasExpense = expenses.any((expense) => expense.involves(member.id));
-      final hasSettlement = settlements.any(
-        (payment) =>
-            payment.payerId == member.id || payment.receiverId == member.id,
+      final stillExists = updatedMembers.any(
+        (item) => item.id == member.id,
       );
 
-      if (hasExpense || hasSettlement) {
-        throw const ServiceException('This member has expenses or settlements');
+      if (!stillExists) {
+        final expenses = services.expenses.getByCircle(id);
+        final settlements = services.settlements.getByCircle(id);
+
+        final hasExpense = expenses.any(
+          (expense) => expense.involves(member.id),
+        );
+
+        final hasPayment = settlements.any(
+          (payment) =>
+              payment.payerId == member.id ||
+              payment.receiverId == member.id,
+        );
+
+        if (hasExpense || hasPayment) {
+          throw const ServiceException(
+            'This member has expenses or settlements',
+          );
+        }
       }
     }
 
@@ -214,235 +236,146 @@ class _CreateCircleFormState extends State<CreateCircleForm> {
     );
   }
 
-  // Reusable input decoration
-  InputDecoration decoration(String hint) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: hintColor),
-      filled: true,
-      fillColor: cardColor,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(15),
-        borderSide: BorderSide.none,
-      ),
-    );
-  }
-
-  // Reusable section
-  Widget section(String title, Widget child) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: const TextStyle(color: textColor)),
-          const SizedBox(height: 8),
-          child,
-        ],
-      ),
-    );
-  }
-
-  // Reusable dropdown
-  Widget dropdown(
-    String value,
-    List<String> items,
-    Function(String) onChanged, {
-    double fontSize = 14,
-    bool isEmoji = false,
-  }) {
-    return DropdownButtonFormField<String>(
-      initialValue: value,
-      dropdownColor: cardColor,
-      style: TextStyle(color: textColor, fontSize: fontSize),
-      decoration: decoration(''),
-      items: items.map((item) {
-        return DropdownMenuItem(
-          value: item,
-          child: Text(
-            item,
-            style: TextStyle(
-              fontSize: isEmoji ? 25 : fontSize,
-              color: textColor,
-            ),
-          ),
-        );
-      }).toList(),
-      onChanged: (newValue) {
-        if (newValue != null) {
-          setState(() => onChanged(newValue));
-        }
-      },
-    );
-  }
-
-  // Date selection button
-  Widget dateButton(String title, DateTime? date, bool isStart) {
-    return Expanded(
-      child: ElevatedButton(
-        onPressed: () => selectDate(isStart),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: cardColor,
-          foregroundColor: textColor,
-          padding: const EdgeInsets.all(15),
-        ),
-        child: Column(
-          children: [
-            Text(title),
-            const SizedBox(height: 8),
-            Text(
-              date == null
-                  ? 'Select date'
-                  : '${date.day}/${date.month}/${date.year}',
-            ),
-            const Icon(Icons.calendar_month),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(color: textColor);
-
     return Form(
-      key: formKey,
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+
           const Text(
             'Create your circle',
-            style: TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
-              color: textColor,
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          ),
+
+          const SizedBox(height: 20),
+
+          // Circle name.
+          const Text('Circle name'),
+          TextFormField(
+            controller: nameController,
+            decoration: const InputDecoration(
+              hintText: 'Enter circle name',
+              filled: true,
+              fillColor: purple,
             ),
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 20),
 
-          const Text(
-            'Bring your friends together and split expenses.',
-            style: TextStyle(color: hintColor),
+          // Emoji.
+          const Text('Circle emoji'),
+          DropdownButtonFormField<String>(
+            initialValue: emoji,
+            items: emojis.map((item) {
+              return DropdownMenuItem(value: item, child: Text(item));
+            }).toList(),
+            onChanged: (value) {
+              if (value != null) setState(() => emoji = value);
+            },
           ),
 
-          const SizedBox(height: 25),
+          const SizedBox(height: 20),
 
-          // Circle name
-          section(
-            'Circle name',
-            TextFormField(
-              controller: nameController,
-              style: style,
-              decoration: decoration('Enter circle name'),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? 'Please enter a circle name'
-                  : null,
+          // Description.
+          const Text('Description'),
+          TextField(
+            controller: descriptionController,
+            decoration: const InputDecoration(
+              hintText: 'What is this circle about?',
             ),
           ),
 
-          section(
-            'Circle emoji',
-            dropdown(
-              emoji,
-              emojis,
-              (value) => emoji = value,
-              fontSize: 25,
-              isEmoji: true,
-            ),
+          const SizedBox(height: 20),
+
+          // Purpose.
+          const Text('Circle type'),
+          DropdownButtonFormField<String>(
+            initialValue: purpose,
+            items: purposes.map((item) {
+              return DropdownMenuItem(value: item, child: Text(item));
+            }).toList(),
+            onChanged: (value) {
+              if (value != null) setState(() => purpose = value);
+            },
           ),
 
-          // Description
-          section(
-            'Description (Optional)',
-            TextField(
-              controller: descriptionController,
-              maxLines: 2,
-              style: style,
-              decoration: decoration('What is this circle about?'),
-            ),
-          ),
+          const SizedBox(height: 20),
 
-          // Circle type
-          section(
-            'Circle type',
-            dropdown(purpose, purposes, (value) => purpose = value),
-          ),
-
-          // Circle duration
-          section(
-            'Circle duration',
-            Row(
-              children: [
-                dateButton('Start date', startDate, true),
-                const SizedBox(width: 10),
-                dateButton('End date', endDate, false),
-              ],
-            ),
-          ),
-
-          // Add members
-          section(
-            'Add members',
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: memberController,
-                    style: style,
-                    decoration: decoration('Enter member name'),
-                    onSubmitted: (_) => addMember(),
+          // Dates.
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => selectDate(true),
+                  child: Text(
+                    startDate == null
+                        ? 'Start date'
+                        : '${startDate!.day}/${startDate!.month}/${startDate!.year}',
                   ),
                 ),
-                IconButton(
-                  onPressed: addMember,
-                  icon: const Icon(Icons.add_circle, color: primary, size: 32),
+              ),
+
+              const SizedBox(width: 10),
+
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => selectDate(false),
+                  child: Text(
+                    endDate == null
+                        ? 'End date'
+                        : '${endDate!.day}/${endDate!.month}/${endDate!.year}',
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
 
-          // Display members
+          const SizedBox(height: 20),
+
+          // Add members.
+          const Text('Add members'),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: memberController,
+                  decoration: const InputDecoration(
+                    hintText: 'Member name',
+                  ),
+                  onSubmitted: (_) => addMember(),
+                ),
+              ),
+              IconButton(
+                onPressed: addMember,
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+
+          // Member list.
           for (final name in members)
-            Card(
-              color: cardColor,
-              child: ListTile(
-                leading: const Icon(Icons.person, color: textColor),
-                title: Text(name, style: style),
-                trailing: IconButton(
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    color: Colors.redAccent,
-                  ),
-                  onPressed: () {
-                    setState(() => members.remove(name));
-                  },
-                ),
+            ListTile(
+              title: Text(name),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete),
+                onPressed: () {
+                  setState(() => members.remove(name));
+                },
               ),
             ),
 
           const SizedBox(height: 25),
 
-          // Create button
-          SizedBox(
-            height: 52,
-            child: ElevatedButton(
-              onPressed: saveCircle,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
-                foregroundColor: textColor,
-              ),
-              child: const Text('Create Circle'),
-            ),
+          // Save.
+          ElevatedButton(
+            onPressed: saveCircle,
+            child: const Text('Save Circle'),
           ),
 
-          const SizedBox(height: 10),
-
-          // Cancel button
-          OutlinedButton(
+          // Cancel.
+          TextButton(
             onPressed: () => Navigator.pop(context),
-            style: OutlinedButton.styleFrom(foregroundColor: textColor),
             child: const Text('Cancel'),
           ),
         ],

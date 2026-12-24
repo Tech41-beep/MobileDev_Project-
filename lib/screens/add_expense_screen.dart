@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../models/circle.dart';
@@ -15,37 +16,27 @@ class AddExpenseScreen extends StatefulWidget {
 }
 
 class _AddExpenseScreenState extends State<AddExpenseScreen> {
-  // Colors
-  static const backgroundColor = Color(0xFFE6D9FC);
-  static const cardColor = Color(0xFFE6D9FC);
-  static const primaryColor = Color(0xFFE6D9FC);
-  static const textColor = Colors.black;
-  static const hintColor = Colors.black;
 
-  // Controllers
   final titleController = TextEditingController();
   final amountController = TextEditingController();
 
-  // Expense values
-  ExpenseCategory selectedCategory = ExpenseCategory.others;
-  String? selectedPayer;
+  ExpenseCategory category = ExpenseCategory.others;
+  String? payer;
+  DateTime date = DateTime.now();
 
-  DateTime selectedDate = DateTime.now();
-
-  // Selected participants
-  final Set<String> selectedMembers = {};
+  Set<String> selectedMembers = {};
 
   @override
   void initState() {
     super.initState();
 
-    // Default payer: first member
+    // Select the first member as payer.
     if (widget.circle.members.isNotEmpty) {
-      selectedPayer = widget.circle.members.first.id;
+      payer = widget.circle.members.first.id;
     }
 
-    // Select all members by default
-    for (final member in widget.circle.members) {
+    // Select all members.
+    for (var member in widget.circle.members) {
       selectedMembers.add(member.id);
     }
   }
@@ -57,177 +48,147 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     super.dispose();
   }
 
-  // Show message
-  void showMessage(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+  // Save expense.
+  void saveExpense() {
+    String title = titleController.text.trim();
+    int? amount = int.tryParse(amountController.text);
+
+    if (title.isEmpty || amount == null || amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter valid expense details')),
+      );
+      return;
+    }
+
+    if (payer == null || selectedMembers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Select payer and members')),
+      );
+      return;
+    }
+
+    try {
+      AppScope.of(context).expenses.add(
+        circleId: widget.circle.id,
+        title: title,
+        amount: amount,
+        paidById: payer!,
+        date: date,
+        category: category,
+        splitType: SplitType.equally,
+        memberIds: selectedMembers.toList(),
+      );
+
+      Navigator.pop(context);
+    } on ServiceException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
   }
 
-  Future<void> selectDate() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: selectedDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-    );
-    if (date != null && mounted) setState(() => selectedDate = date);
-  }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Add Expense')),
 
-  // Reusable text field
-  Widget buildTextField(
-    String label,
-    String hint,
-    TextEditingController controller, {
-    TextInputType keyboardType = TextInputType.text,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: textColor, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
 
-        TextField(
-          controller: controller,
-          keyboardType: keyboardType,
-          style: const TextStyle(color: textColor),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: const TextStyle(color: hintColor),
-            filled: true,
-            fillColor: cardColor,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Category dropdown
-  Widget buildCategorySelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Category',
-          style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
-
-        DropdownButtonFormField<ExpenseCategory>(
-          value: selectedCategory,
-          dropdownColor: cardColor,
-          style: const TextStyle(color: textColor),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: cardColor,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-          ),
-          items: ExpenseCategory.values.map((category) {
-            return DropdownMenuItem(
-              value: category,
-              child: Text(category.name.toUpperCase()),
-            );
-          }).toList(),
-          onChanged: (value) {
-            setState(() {
-              selectedCategory = value!;
-            });
-          },
-        ),
-      ],
-    );
-  }
-
-  // Payer dropdown
-  Widget buildPayerSelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Paid by',
-          style: TextStyle(color: textColor, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
-
-        DropdownButtonFormField<String>(
-          value: selectedPayer,
-          dropdownColor: cardColor,
-          style: const TextStyle(color: textColor),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: cardColor,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none,
-            ),
-          ),
-          items: widget.circle.members.map((member) {
-            return DropdownMenuItem(value: member.id, child: Text(member.name));
-          }).toList(),
-          onChanged: (value) {
-            setState(() {
-              selectedPayer = value;
-            });
-          },
-        ),
-      ],
-    );
-  }
-
-  // Participant selection
-  Widget buildParticipantSelector() {
-    final members = widget.circle.members;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Who participated?',
-              style: TextStyle(
-                color: textColor,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+
+            // Expense title.
+            const Text('Expense Title'),
+            TextField(
+              controller: titleController,
+              decoration: const InputDecoration(
+                hintText: 'e.g. Dinner',
               ),
             ),
 
-            Text(
-              '${selectedMembers.length}/${members.length} selected',
-              style: const TextStyle(color: hintColor, fontSize: 12),
+            const SizedBox(height: 20),
+
+            // Expense amount.
+            const Text('Amount'),
+            TextField(
+              controller: amountController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                hintText: 'Enter amount',
+              ),
             ),
-          ],
-        ),
 
-        const SizedBox(height: 12),
+            const SizedBox(height: 20),
 
-        Container(
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            children: members.map((member) {
-              return CheckboxListTile(
+            // Select category.
+            const Text('Category'),
+            DropdownButtonFormField<ExpenseCategory>(
+              value: category,
+              items: ExpenseCategory.values.map((item) {
+                return DropdownMenuItem(
+                  value: item,
+                  child: Text(item.name.toUpperCase()),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() => category = value);
+                }
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            // Select payer.
+            const Text('Paid by'),
+            DropdownButtonFormField<String>(
+              value: payer,
+              items: widget.circle.members.map((member) {
+                return DropdownMenuItem(
+                  value: member.id,
+                  child: Text(member.name),
+                );
+              }).toList(),
+              onChanged: (value) {
+                setState(() => payer = value);
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            // Select date.
+            OutlinedButton(
+              onPressed: () async {
+                final result = await showDatePicker(
+                  context: context,
+                  initialDate: date,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime.now(),
+                );
+
+                if (result != null) {
+                  setState(() => date = result);
+                }
+              },
+              child: Text(
+                'Date: ${date.day}/${date.month}/${date.year}',
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Select participants.
+            const Text(
+              'Who participated?',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+
+            for (var member in widget.circle.members)
+              CheckboxListTile(
+                title: Text(member.name),
                 value: selectedMembers.contains(member.id),
-                activeColor: primaryColor,
-                checkColor: Colors.black,
-                controlAffinity: ListTileControlAffinity.leading,
-
-                title: Text(
-                  member.name,
-                  style: const TextStyle(color: textColor, fontSize: 14),
-                ),
 
                 onChanged: (value) {
                   setState(() {
@@ -238,128 +199,16 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                     }
                   });
                 },
-              );
-            }).toList(),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Save expense
-  void saveExpense() {
-    final title = titleController.text.trim();
-    final amount = int.tryParse(amountController.text.trim());
-
-    // Validate title
-    if (title.isEmpty) {
-      showMessage('Please enter expense title');
-      return;
-    }
-
-    // Validate amount
-    if (amount == null || amount <= 0) {
-      showMessage('Please enter a valid amount');
-      return;
-    }
-
-    // Validate payer and participants
-    if (selectedPayer == null || selectedMembers.isEmpty) {
-      showMessage('Please select payer and members');
-      return;
-    }
-
-    try {
-      AppScope.of(context).expenses.add(
-        circleId: widget.circle.id,
-        title: title,
-        amount: amount,
-        paidById: selectedPayer!,
-        date: selectedDate,
-        category: selectedCategory,
-        splitType: SplitType.equally,
-        memberIds: selectedMembers.toList(),
-      );
-
-      Navigator.pop(context);
-    } on ServiceException catch (e) {
-      showMessage(e.message);
-    }
-  }
-
-  // Main screen
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: backgroundColor,
-
-      appBar: AppBar(
-        backgroundColor: backgroundColor,
-        foregroundColor: textColor,
-        title: const Text('Add Expense'),
-      ),
-
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            buildTextField('Expense title', 'e.g. Dinner', titleController),
-
-            const SizedBox(height: 20),
-
-            buildTextField(
-              'Amount',
-              'Enter amount (whole number)',
-              amountController,
-              keyboardType: TextInputType.number,
-            ),
-
-            const SizedBox(height: 20),
-
-            buildCategorySelector(),
-
-            const SizedBox(height: 20),
-
-            buildPayerSelector(),
-
-            const SizedBox(height: 20),
-
-            OutlinedButton.icon(
-              onPressed: selectDate,
-              icon: const Icon(Icons.calendar_today),
-              label: Text(
-                'Date: ${selectedDate.day}/${selectedDate.month}/${selectedDate.year}',
               ),
-              style: OutlinedButton.styleFrom(foregroundColor: textColor),
-            ),
-
-            const SizedBox(height: 30),
-
-            buildParticipantSelector(),
 
             const SizedBox(height: 20),
 
+            // Save button.
             SizedBox(
               width: double.infinity,
-              height: 52,
-
               child: ElevatedButton(
                 onPressed: saveExpense,
-
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryColor,
-                  foregroundColor: textColor,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-
-                child: const Text(
-                  'Save Expense',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
+                child: const Text('Save Expense'),
               ),
             ),
           ],
