@@ -167,7 +167,6 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   firstDate: DateTime(2000),
                   lastDate: DateTime.now(),
                 );
-
                 if (result != null) {
                   setState(() => date = result);
                 }

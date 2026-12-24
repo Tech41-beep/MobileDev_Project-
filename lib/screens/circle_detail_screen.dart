@@ -7,7 +7,7 @@ import '../app_scope.dart';
 import '../service/service_exception.dart';
 
 import 'add_expense_screen.dart';
-import 'createCircle_add.dart';
+import 'createCircle_edit.dart';
 import 'createCircle_remove.dart';
 
 class CircleDetailScreen extends StatefulWidget {

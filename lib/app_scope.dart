@@ -17,7 +17,6 @@ class AppServices {
       balances = BalanceService(store),
       settlements = SettlementService(store);
 
-
   final DataStore store;
   final CircleService circles;
   final ExpenseService expenses;
